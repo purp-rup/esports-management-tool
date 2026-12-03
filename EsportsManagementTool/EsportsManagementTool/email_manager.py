@@ -7,6 +7,18 @@ from flask import url_for, redirect, flash
 from flask_mail import Message
 from datetime import datetime
 import MySQLdb.cursors
+import os
+
+
+# Sets emailing base path for URL builders
+BUILD_ENV = os.environ.get('BUILD_ENV')
+
+if BUILD_ENV == "production":
+    BASE_URL = os.environ.get('APP_BASE_URL', 'https://esports-vantage.stockton.edu').rstrip('/')
+elif BUILD_ENV == "test":
+    BASE_URL = "localhost:5000"
+else:
+    print("No BUILD_ENV set!")
 
 
 # =========================================
@@ -20,7 +32,7 @@ def send_verify_email(email: str, token: str, user_firstname: str) -> None:
     Constructs and sends an email containing a verification link that
     expires after 24 hours.
     """
-    verify_url = url_for('verify_email', token=token, _external=True)
+    verify_url = BASE_URL + url_for('verify_email', token=token)
     msg = Message('Verify Your Stockton University Email Account', recipients=[email])
     msg.html = f'''
         <div style="background-color: #f4f4f4; width: 100%; margin: 0; padding: 10px 0; font-family: 'Inter', sans-serif;">
@@ -186,7 +198,7 @@ def send_password_reset_email(email: str, token: str, user_firstname: str) -> bo
     The link expires after 1 hour.
     """
     try:
-        reset_url = url_for('reset_password', token=token, _external=True)
+        reset_url = BASE_URL + url_for('reset_password', token=token)
         msg = Message('Reset Your Esports Vantage Password', recipients=[email])
         msg.html = f'''
             <div style="background-color: #f4f4f4; width: 100%; margin: 0; padding: 10px 0; font-family: 'Inter', sans-serif;">
@@ -246,7 +258,7 @@ def get_email_footer() -> str:
 # ARTIFICIAL TESTING TRIGGERS
 # =========================================
 # 1. Make sure MAILING_MODE (within init) is set to "testing".
-# 2. Run Mailpit within your local terminal.
+# 2. Run the flask app & mailpit within in separate local terminals.
 # 3. Type http://localhost:5000{route} into your browser to send the email.
 # 4. Open http://localhost:8025 to view the Mailpit inbox.
 
